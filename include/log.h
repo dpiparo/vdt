@@ -118,8 +118,12 @@ inline double fast_log(double x){
 
 	if (original_x > details::LOG_UPPER_LIMIT)
 		res = std::numeric_limits<double>::infinity();
+	if (original_x == 0.)
+		res = -std::numeric_limits<double>::infinity();
 	if (original_x < details::LOG_LOWER_LIMIT) // THIS IS NAN!
 		res =  - std::numeric_limits<double>::quiet_NaN();
+	if (!(original_x == original_x))
+		res = original_x + original_x;
 
 	return res;
 
@@ -193,8 +197,12 @@ inline float fast_logf( float x ) {
 
 	if (original_x > details::LOGF_UPPER_LIMIT)
 		res = std::numeric_limits<float>::infinity();
+	if (original_x == 0.f)
+		res = -std::numeric_limits<float>::infinity();
 	if (original_x < details::LOGF_LOWER_LIMIT)
 		res = -std::numeric_limits<float>::quiet_NaN();
+	if (!(original_x == original_x))
+		res = original_x + original_x;
 
 	return res;
 }

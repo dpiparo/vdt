@@ -69,7 +69,8 @@ namespace details{
 /// Exponential Function double precision
 inline double fast_exp(double initial_x){
 
-    double x = initial_x;
+    const bool in_range = (initial_x >= -details::EXP_LIMIT) && (initial_x <= details::EXP_LIMIT);
+    double x = in_range ? initial_x : 0.;
     double px=details::fpfloor(details::LOG2E * x +0.5);
  
     const int32_t n = int32_t(px);
@@ -100,13 +101,15 @@ inline double fast_exp(double initial_x){
     x = px / (qx - px);
     x = 1.0 + 2.0 * x;
 
-    // Build 2^n in double.
-    x *= details::uint642dp(( ((uint64_t)n) +1023)<<52);
+    // Build 2^n in double without signed-shift UB.
+    x *= details::uint642dp(static_cast<uint64_t>(n + 1023) << 52);
 
     if (initial_x > details::EXP_LIMIT)
             x = std::numeric_limits<double>::infinity();
     if (initial_x < -details::EXP_LIMIT)
             x = 0.;
+    if (!(initial_x == initial_x))
+            x = initial_x + initial_x;
 
     return x;
     
@@ -116,8 +119,9 @@ inline double fast_exp(double initial_x){
 
 /// Exponential Function single precision
 inline float fast_expf(float initial_x) {
-	
-    float x = initial_x;
+
+    const bool in_range = (initial_x >= details::MINLOGF) && (initial_x <= details::MAXLOGF);
+    float x = in_range ? initial_x : 0.f;
 
     float z = details::fpfloor( details::LOG2EF * x +0.5f ); /* floor() truncates toward -infinity. */
 
@@ -140,11 +144,15 @@ inline float fast_expf(float initial_x) {
     z *= x2;
     z += x + 1.0f;
 
-    /* multiply by power of 2 */
-    z *=  details::uint322sp((n+0x7f)<<23);
+    /* multiply by power of 2 without overflowing (128+127)<<23 to +inf or signed-shift UB */
+    const int32_t n1 = n / 2;
+    const int32_t n2 = n - n1;
+    z *= details::uint322sp(static_cast<uint32_t>(n1 + 0x7f) << 23);
+    z *= details::uint322sp(static_cast<uint32_t>(n2 + 0x7f) << 23);
 
     if (initial_x > details::MAXLOGF) z=std::numeric_limits<float>::infinity();
     if (initial_x < details::MINLOGF) z=0.f;
+    if (!(initial_x == initial_x)) z=initial_x + initial_x;
 
     return z;
 

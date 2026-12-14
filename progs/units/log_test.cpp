@@ -8,6 +8,9 @@
 #ifndef LOG_TEST_CPP_
 #define LOG_TEST_CPP_
 
+#include <cassert>
+#include <cmath>
+#include <limits>
 #include "log.h"
 #include "vdtdiag_helper.h"
 using namespace vdt;
@@ -26,7 +29,17 @@ int main(){
 	float spvals[size]={-87.f,-50.f,-2.f,-1e-1f,0.f,1e-5f,4.f,10.f,50.f,95.f};
 	printFuncDiff("logf", (spspfunction)refMath::logf,(spspfunction)fast_logf,spvals,size);
 	printFuncDiff ("logvf", (spspfunctionv) logfv, (spspfunctionv) fast_logfv, spvals, size );		
-	
+
+	// Regression checks for zero, negative, and NaN edge cases
+	assert(std::isinf(fast_logf(0.f)) && fast_logf(0.f) < 0.f);
+	assert(std::isinf(fast_logf(-0.f)) && fast_logf(-0.f) < 0.f);
+	assert(std::isnan(fast_logf(-1.f)));
+	assert(std::isnan(fast_logf(std::numeric_limits<float>::quiet_NaN())));
+	assert(std::isinf(fast_log(0.0)) && fast_log(0.0) < 0.0);
+	assert(std::isinf(fast_log(-0.0)) && fast_log(-0.0) < 0.0);
+	assert(std::isnan(fast_log(-1.0)));
+	assert(std::isnan(fast_log(std::numeric_limits<double>::quiet_NaN())));
+	return 0;
 }
 
 
